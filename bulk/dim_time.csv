@@ -1,0 +1,5 @@
+Time_SK,FullTime,Hour,Minute,TimeCategory
+1,08:30:00,8,30,Morning (06:00-11:59)
+2,14:15:00,14,15,Afternoon (12:00-17:59)
+3,19:45:00,19,45,Evening (18:00-23:59)
+4,02:00:00,2,0,Night (00:00-05:59)

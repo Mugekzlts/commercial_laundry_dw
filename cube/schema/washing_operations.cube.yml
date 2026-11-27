@@ -1,0 +1,330 @@
+cubes:
+  - name: WashingOperations
+    # Fiziksel tabloyu kullanmak istersen aşağıdaki satırı yorum yapıp dbo.FLAT_TABLE satırını açabilirsin.
+    sql_table: dbo.FlatTable
+    # sql_table: dbo.FLAT_TABLE
+    title: Laundry Washing Operations
+    description: >
+      Semantic model built on the denormalized FlatTable view for Laundry Operations
+      Data Warehouse. Covers washing execution, rewash rates, SLA compliance,
+      machine downtime, and recursive employee management hierarchy.
+
+    measures:
+      # --- Additive & Base Measures ---
+      - name: washingOperationsCount
+        type: count
+        description: Total number of washing operation order lines.
+
+      - name: distinctOrdersCount
+        sql: OrderNumber
+        type: count_distinct
+        description: Number of distinct batch orders (derived from OrderLine_DD_PK).
+
+      - name: totalWeightProcessedKg
+        sql: WeightProcessedKg
+        type: sum
+        format: number_2
+        description: Total processed laundry weight in kg.
+
+      - name: totalRewashWeightKg
+        sql: RewashWeightKg
+        type: sum
+        format: number_2
+        description: Total laundry weight flagged for secondary rewash in kg.
+
+      - name: totalCycleDurationMinutes
+        sql: CycleDurationMinutes
+        type: sum
+        description: Total active machine running time in minutes.
+
+      # --- Averages & Machine-Day Measures ---
+      - name: averageCycleDurationMinutes
+        sql: CycleDurationMinutes
+        type: avg
+        format: number_2
+        description: Average active washing cycle duration in minutes.
+
+      - name: averageTurnaroundDelayMinutes
+        sql: TurnaroundDelayMinutes
+        type: avg
+        format: number_2
+        description: Average turnaround delay relative to promised SLA delivery (minutes).
+
+      - name: averageAssociatedLostHours
+        sql: AssociatedLostHours
+        type: avg
+        format: number_2
+        description: Average machine breakdown lost hours associated with operations.
+
+      - name: maxAssociatedLostHours
+        sql: AssociatedLostHours
+        type: max
+        format: number_2
+        description: Maximum machine breakdown lost hours recorded on the selected machine/day.
+
+      # --- Non-Additive Derived Ratios ---
+      - name: rewashRate
+        sql: "1.0 * {totalRewashWeightKg} / NULLIF({totalWeightProcessedKg}, 0)"
+        type: number
+        format: percent_2
+        description: Ratio of rewashed laundry weight to total processed weight.
+
+      - name: onTimeOrdersCount
+        sql: OrderNumber
+        type: count_distinct
+        filters:
+          - sql: "{CUBE}.SLA_Compliance_Status = 'On-Time'"
+        description: Number of distinct batch orders completed on time.
+
+      - name: slaComplianceRate
+        sql: "1.0 * {onTimeOrdersCount} / NULLIF({distinctOrdersCount}, 0)"
+        type: number
+        format: percent_2
+        description: Percentage of distinct batch orders meeting SLA delivery windows.
+
+      # --- Monthly Growth Objective (Task 1 Goal 1: >= 0.6% MoM Volume Growth) ---
+      - name: previousMonthWeightProcessedKg
+        sql: "{totalWeightProcessedKg}"
+        type: number
+        multi_stage: true
+        time_shift:
+          - time_dimension: intakeDate
+            interval: 1 month
+            type: prior
+        format: number_2
+        description: Total processed laundry weight in the immediately preceding calendar month.
+
+      - name: monthlyWeightGrowth
+        sql: "CASE WHEN {previousMonthWeightProcessedKg} > 0 THEN 1.0 * ({totalWeightProcessedKg} - {previousMonthWeightProcessedKg}) / NULLIF({previousMonthWeightProcessedKg}, 0) END"
+        type: number
+        multi_stage: true
+        format: percent_2
+        description: Month-over-month growth rate of processed laundry weight.
+
+      - name: monthlyWeightTargetMet
+        sql: "CASE WHEN {monthlyWeightGrowth} IS NULL THEN NULL WHEN {monthlyWeightGrowth} >= 0.006 THEN 1 ELSE 0 END"
+        type: number
+        multi_stage: true
+        description: Returns 1 if monthly volume growth is >= 0.6%, 0 if below threshold, NULL if unmeasurable.
+
+    dimensions:
+      # --- Operational Identifiers ---
+      - name: orderLineDDPK
+        sql: OrderLine_DD_PK
+        type: string
+        primary_key: true
+        public: true
+        description: Degenerate Dimension primary key (OrderNumber_ServiceID).
+
+      - name: orderNumber
+        sql: OrderNumber
+        type: string
+        description: Operational batch order number.
+
+      - name: machineID
+        sql: MachineID
+        type: string
+        description: Industrial washing machine identifier.
+
+      # --- Derived Business Attributes ---
+      - name: slaComplianceStatus
+        sql: SLA_Compliance_Status
+        type: string
+        description: "'On-Time' if TurnaroundDelayMinutes <= 0, otherwise 'Delayed'."
+
+      - name: clientSegment
+        sql: Client_Segment
+        type: string
+        description: "'Strict SLA (VIP)' if SLA_Hours <= 4, otherwise 'Standard SLA'."
+
+      # --- Client Attributes ---
+      - name: customerID
+        sql: CustomerID
+        type: number
+        description: Client business key.
+
+      - name: clientName
+        sql: ClientName
+        type: string
+        description: Corporate client name.
+
+      - name: industrySector
+        sql: IndustrySector
+        type: string
+        description: Client industry sector (Healthcare, Hospitality, Industrial).
+
+      - name: billingType
+        sql: BillingType
+        type: string
+        description: Client contract billing type.
+
+      - name: slaHours
+        sql: SLA_Hours
+        type: number
+        description: Contractual SLA turnaround window in hours (SCD2 version at intake).
+
+      # --- Employee & Recursive Hierarchy Attributes ---
+      - name: employeeID
+        sql: EmployeeID
+        type: number
+        description: Employee business key.
+
+      - name: employeeFullName
+        sql: EmployeeFullName
+        type: string
+        description: Full name of the employee who registered the order.
+
+      - name: employeeRole
+        sql: EmployeeRole
+        type: string
+        description: Employee role at intake time (SCD2).
+
+      - name: plantDirector
+        sql: PlantDirector
+        type: string
+        description: Top-level Plant Director in the recursive management chain.
+
+      - name: shiftSupervisor
+        sql: ShiftSupervisor
+        type: string
+        description: Shift Supervisor in the recursive management chain.
+
+      - name: managerFullName
+        sql: ManagerFullName
+        type: string
+        description: Direct supervisor of the employee.
+
+      - name: hierarchyLevel
+        sql: HierarchyLevel
+        type: number
+        description: Depth in the recursive organizational hierarchy (0 = Director).
+
+      - name: hierarchyPath
+        sql: HierarchyPath
+        type: string
+        description: Full management chain path from Plant Director to Employee.
+
+      # --- Service Attributes ---
+      - name: serviceID
+        sql: ServiceID
+        type: number
+        description: Washing service program business key.
+
+      - name: serviceCategory
+        sql: ServiceCategory
+        type: string
+        description: Service category classification.
+
+      - name: serviceName
+        sql: ServiceName
+        type: string
+        description: Washing program name.
+
+      - name: standardDurationMinutes
+        sql: StandardDurationMinutes
+        type: number
+        description: Standard expected cycle duration in minutes.
+
+      - name: durationCategory
+        sql: DurationCategory
+        type: string
+        description: Duration band of the washing service.
+
+      - name: temperatureSetting
+        sql: TemperatureSetting
+        type: number
+        description: Required water temperature in Celsius.
+
+      - name: temperatureCategory
+        sql: TemperatureCategory
+        type: string
+        description: Temperature classification band.
+
+      # --- Date & Time Attributes ---
+      - name: intakeDate
+        sql: "CAST({CUBE}.FullDate AS DATETIME2)"
+        type: time
+        description: Calendar intake date of the washing operation.
+
+      - name: intakeYear
+        sql: "{CUBE}.[Year]"
+        type: number
+        description: Calendar year of intake.
+
+      - name: intakeQuarter
+        sql: "{CUBE}.[Quarter]"
+        type: number
+        description: Calendar quarter of intake (1-4).
+
+      - name: intakeMonth
+        sql: "{CUBE}.[Month]"
+        type: number
+        description: Numeric calendar month (1-12).
+
+      - name: intakeMonthName
+        sql: MonthName
+        type: string
+        description: Calendar month name.
+
+      - name: intakeDayName
+        sql: DayName
+        type: string
+        description: Day of week name.
+
+      - name: intakeDayCategory
+        sql: DayCategory
+        type: string
+        description: Day classification (Weekday, Weekend, Holiday).
+
+      - name: intakeTimeCategory
+        sql: TimeCategory
+        type: string
+        description: Shift time window (Morning, Afternoon, Evening, Night).
+
+      - name: intakeHour
+        sql: "{CUBE}.[Hour]"
+        type: number
+        description: Intake hour (0-23).
+
+    hierarchies:
+      - name: clientHierarchy
+        title: Client Hierarchy
+        levels:
+          - industrySector
+          - clientSegment
+          - clientName
+
+      - name: subordinateHierarchy
+        title: Management Chain (Recursive)
+        levels:
+          - plantDirector
+          - shiftSupervisor
+          - employeeFullName
+
+      - name: serviceHierarchy
+        title: Service Program Hierarchy
+        levels:
+          - serviceCategory
+          - serviceName
+
+      - name: intakeDateHierarchy
+        title: Intake Date Hierarchy
+        levels:
+          - intakeYear
+          - intakeQuarter
+          - intakeMonthName
+          - intakeDate
+
+      - name: intakeDayTypeHierarchy
+        title: Intake Day Type Hierarchy
+        levels:
+          - intakeYear
+          - intakeMonthName
+          - intakeDayCategory
+          - intakeDate
+
+      - name: intakeTimeHierarchy
+        title: Intake Time Hierarchy
+        levels:
+          - intakeTimeCategory
+          - intakeHour

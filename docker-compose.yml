@@ -1,0 +1,44 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: laundry-mssql-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Kaladin123@kaladin!"
+    volumes:
+      - laundry_mssql_data:/var/opt/mssql
+      - ./bulk:/dw_data/bulk
+    ports:
+      - "1433:1433"
+    networks:
+      - data-net
+
+  cube:
+    image: cubejs/cube:latest
+    container_name: laundry-cube-core
+    ports:
+      - "4000:4000"
+    environment:
+      - CUBEJS_DEV_MODE=true
+      - CUBEJS_DB_TYPE=mssql
+      - CUBEJS_DB_HOST=mssql
+      - CUBEJS_DB_PORT=1433
+      - CUBEJS_DB_NAME=LaundryDW
+      - CUBEJS_DB_USER=sa
+      - CUBEJS_DB_PASS=Kaladin123@kaladin!
+      - CUBEJS_API_SECRET=laundry_cube_secret_token_12345
+      - CUBEJS_SCHEMA_PATH=model
+      - CUBEJS_DB_SSL=false
+    volumes:
+      - ./cube/schema:/cube/conf/model
+    depends_on:
+      - mssql
+    networks:
+      - data-net
+
+volumes:
+  laundry_mssql_data:
+
+networks:
+  data-net:
+    driver: bridge

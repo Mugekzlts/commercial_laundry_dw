@@ -1,0 +1,7 @@
+Date_SK,FullDate,Day,DayName,Month,MonthName,Quarter,Year,DayCategory
+20260101,2026-01-01,1,Thursday,1,January,1,2026,Holiday
+20260115,2026-01-15,15,Thursday,1,January,1,2026,Weekday
+20260117,2026-01-17,17,Saturday,1,January,1,2026,Weekend
+20260205,2026-02-05,5,Thursday,2,February,1,2026,Weekday
+20260214,2026-02-14,14,Saturday,2,February,1,2026,Weekend
+20260220,2026-02-20,20,Friday,2,February,1,2026,Weekday

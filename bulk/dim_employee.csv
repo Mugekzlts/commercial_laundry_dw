@@ -1,0 +1,6 @@
+Employee_SK,EmployeeID,FirstName,LastName,Role,Manager_SK,ValidFrom,ValidTo,IsCurrent
+1,201,Anna,Kowalska,Plant Director,,2025-01-01,9999-12-31,1
+2,202,Marek,Nowak,Shift Supervisor,1,2025-01-01,9999-12-31,1
+3,203,Piotr,Zielinski,Laundry Operator,2,2025-01-01,2026-01-31,0
+4,203,Piotr,Zielinski,Senior Operator,2,2026-02-01,9999-12-31,1
+5,204,Katarzyna,Wisniewska,Laundry Operator,2,2025-01-01,9999-12-31,1

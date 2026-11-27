@@ -1,0 +1,5 @@
+Service_SK,ServiceID,ServiceCategory,ServiceName,StandardDurationMinutes,DurationCategory,TemperatureSetting,TemperatureCategory
+1,301,Healthcare Linens,Thermal Hospital Wash,90,Standard Wash (61-120m),85,Thermal Disinfection (>71C)
+2,302,Hotel Bedding,Hotel Cotton Standard,75,Standard Wash (61-120m),60,Hot (51-70C)
+3,303,Industrial Workwear,Heavy Grease Deep Wash,150,Deep Wash (121-240m),65,Hot (51-70C)
+4,304,Delicate/Dry Clean,Quick Delicate Refresh,45,Quick Wash (0-60m),25,Cold (<30C)
