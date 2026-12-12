@@ -17,7 +17,8 @@ Implementation of the **Laundry Operations Data Warehouse** (`LaundryDW`) and **
 ```sh
 docker compose up -d
 
-Connect to SQL Server at localhost,1433 (sa / Kaladin123@kaladin!, enable Trust server certificate in SSMS).
+Connect to SQL Server at localhost,1433 (<your_db_user> / <your_db_password>, enable Trust server certificate in SSMS).
+"Copy etl_process_scripts/.env.example to .env and fill in your own SQL username, password, and source folder path."
 
 Initialize the Warehouse
 Start with a fresh database and execute one of the two script sets in order:

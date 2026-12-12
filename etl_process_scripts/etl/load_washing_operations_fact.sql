@@ -2,7 +2,6 @@ USE LaundryDW;
 GO
 
 ;WITH DailyDowntime AS (
-    -- Pre-aggregate breakdown hours per machine and calendar day to prevent fan-out
     SELECT
         MachineID,
         CAST(DowntimeTimestamp AS DATE) AS DowntimeDate,
@@ -62,10 +61,4 @@ WHERE NOT EXISTS (
     FROM dbo.Fact_Washing_Operations f
     WHERE f.OrderLine_DD_PK = ol.FK_OrderNumber + '_' + CAST(ol.FK_ServiceID AS VARCHAR(20))
 );
-GO
-
--- Compress newly inserted delta rowgroups in Clustered Columnstore Index
-ALTER INDEX CCI_Fact_Washing_Operations
-    ON dbo.Fact_Washing_Operations
-    REORGANIZE WITH (COMPRESS_ALL_ROW_GROUPS = ON);
 GO
